@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Install Tile Rummy</title>
+    <link rel="apple-touch-icon" href="icon-512.png" />
+    <style>
+      body {
+        margin: 0;
+        padding: 24px 20px 40px;
+        background: #16432b;
+        color: #f2efe6;
+        font: 17px/1.45 system-ui, -apple-system, sans-serif;
+      }
+      main {
+        max-width: 460px;
+        margin: 0 auto;
+      }
+      img {
+        display: block;
+        width: 84px;
+        height: 84px;
+        border-radius: 19px;
+        margin: 4px 0 14px;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 28px;
+      }
+      h2 {
+        margin: 0 0 8px;
+        font-size: 19px;
+      }
+      p {
+        margin: 0 0 12px;
+      }
+      ol {
+        margin: 0 0 12px;
+        padding-left: 22px;
+      }
+      li {
+        margin-bottom: 6px;
+      }
+      section {
+        margin-top: 18px;
+        padding: 16px;
+        border-radius: 14px;
+        background: #10321f;
+      }
+      section > :last-child {
+        margin-bottom: 0;
+      }
+      input {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 4px 0 12px;
+        padding: 12px;
+        border: 0;
+        border-radius: 10px;
+        background: #f2efe6;
+        color: #1c1608;
+        font: inherit;
+      }
+      .button {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 0 0 12px;
+        padding: 14px;
+        border: 0;
+        border-radius: 12px;
+        background: #e0a526;
+        color: #1c1608;
+        font: inherit;
+        font-weight: 700;
+        font-size: 19px;
+        text-align: center;
+        text-decoration: none;
+      }
+      .button.plain {
+        background: #2e6b49;
+        color: #f2efe6;
+      }
+      .note {
+        font-size: 15px;
+        opacity: 0.8;
+      }
+      #result {
+        border: 2px solid #e0a526;
+      }
+      #result.bad {
+        border-color: #d9534f;
+      }
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="icon-512.png" alt="" />
+      <h1>Tile Rummy</h1>
+      <p>For iPhone. Open this page in Safari on the phone you want to play on.</p>
+
+      <section id="result" class="hidden">
+        <h2 id="result-title"></h2>
+        <p id="result-text"></p>
+        <button id="tell" class="button plain hidden" type="button">Tell the organizer</button>
+      </section>
+
+      <section id="register">
+        <h2>1. Register this phone</h2>
+        <p>The game only installs on phones that are registered for it. This takes a minute and you do it once.</p>
+        <form id="register-form">
+          <label for="name">Your name</label>
+          <input id="name" name="name" maxlength="24" autocomplete="given-name" required />
+          <button class="button" type="submit">Register this phone</button>
+        </form>
+        <p id="no-code" class="note hidden">
+          This link has no invite code. Open the link exactly as it was sent to you.
+        </p>
+        <p>After you tap the button:</p>
+        <ol>
+          <li>Tap <b>Allow</b> to download the profile.</li>
+          <li>Open the <b>Settings</b> app and tap <b>Profile Downloaded</b> near the top.</li>
+          <li>Tap <b>Install</b> and enter your passcode.</li>
+          <li>Safari opens this page again and tells you it worked.</li>
+        </ol>
+        <p class="note">
+          The profile only reads this phone's identifier, which Apple needs to allow the game on it. It changes nothing on the phone.
+        </p>
+      </section>
+
+      <section>
+        <h2>2. Install the game</h2>
+        <p>Wait until the organizer tells you the game is ready for your phone, then come back here.</p>
+        <a class="button" href="itms-services://?action=download-manifest&amp;url=https://hassannazari.github.io/tile-rummy-install/manifest.plist">Install</a>
+        <p class="note">Tap Install, then Install again when the phone asks. The game appears on your Home Screen after a few seconds.</p>
+        <p class="note">
+          If it says “Unable to Install”, the game has not been rebuilt for your phone yet. Ask the organizer, then try again.
+        </p>
+      </section>
+
+      <section>
+        <h2>The first time you open it</h2>
+        <ol>
+          <li>
+            If the phone says Developer Mode is needed: open Settings, then Privacy &amp; Security, then Developer Mode, and switch it on. The
+            phone restarts once.
+          </li>
+          <li>When the game asks to find devices on your local network, tap Allow. Without it the phones cannot find each other.</li>
+        </ol>
+        <p>
+          Airplane mode is fine: switch Bluetooth and Wi-Fi back on afterwards, with no need to join a network. One person taps Host on
+          this device, everyone else taps Join nearby game.
+        </p>
+      </section>
+    </main>
+
+    <script>
+      // The service that registers a phone with Apple (install/register-worker in the game's source).
+      const SERVICE = 'https://tile-rummy-register.register-worker.workers.dev';
+
+      const $ = (id) => document.getElementById(id);
+      const query = new URLSearchParams(location.search);
+
+      // The invite code comes after the # in the link. Keep it, because the phone
+      // comes back to this page without it once the profile is installed.
+      const code = location.hash.slice(1) || localStorage.getItem('invite') || '';
+      if (code) localStorage.setItem('invite', code);
+      $('no-code').classList.toggle('hidden', Boolean(code));
+      $('name').value = query.get('name') || localStorage.getItem('name') || '';
+
+      $('register-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const name = $('name').value.trim();
+        if (!name || !code) return;
+        localStorage.setItem('name', name);
+        location.href = `${SERVICE}/register?k=${encodeURIComponent(code)}&name=${encodeURIComponent(name)}`;
+      });
+
+      const done = query.get('done');
+      const name = query.get('name') || 'A player';
+      const outcomes = {
+        ok: [
+          'This phone is registered',
+          'One step is left on the organizer’s side: they rebuild the game so it includes your phone. Let them know, and they will tell you when to come back and tap Install.',
+        ],
+        already: ['This phone was already registered', 'Nothing more to do here. If the organizer says the game is ready, tap Install below.'],
+        error: {
+          code: ['That link did not work', 'The invite code is missing or wrong. Open the link exactly as it was sent to you.'],
+          'no-udid': ['The phone did not send its identifier', 'Try once more. If it keeps happening, tell the organizer.'],
+        },
+      };
+      if (done) {
+        const why = query.get('why') || '';
+        const [title, text] =
+          done === 'error'
+            ? outcomes.error[why] || ['Registering did not work', `Tell the organizer and mention this: ${why || 'unknown'}.`]
+            : outcomes[done] || outcomes.ok;
+        $('result-title').textContent = title;
+        $('result-text').textContent = text;
+        $('result').classList.remove('hidden');
+        $('result').classList.toggle('bad', done === 'error');
+        if (done !== 'error') $('register').classList.add('hidden');
+        if (done === 'ok') {
+          const message = `${name} registered their phone for Tile Rummy. Please rebuild the game so it can be installed.`;
+          $('tell').classList.remove('hidden');
+          $('tell').addEventListener('click', async () => {
+            try {
+              if (navigator.share) await navigator.share({ text: message });
+              else {
+                await navigator.clipboard.writeText(message);
+                $('tell').textContent = 'Copied. Paste it in a message';
+              }
+            } catch {
+              // Closed the share sheet: nothing to do.
+            }
+          });
+        }
+        // Keep the outcome out of the address, so a reload or a shared link starts clean.
+        history.replaceState(null, '', location.pathname);
+      }
+    </script>
+  </body>
+</html>
